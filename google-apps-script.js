@@ -4,7 +4,7 @@
  *
  * EXPORT: Add EXPORT_KEY to script properties (Project Settings > Script Properties)
  * Key: EXPORT_KEY, Value: your_secret_key
- * Then set GOOGLE_SHEET_EXPORT_URL and GOOGLE_SHEET_EXPORT_KEY in .env
+ * Then set GOOGLE_SCRIPT_URL and GOOGLE_SHEET_EXPORT_KEY in .env
  */
 
 const SHEET_NAME = 'tesxt';

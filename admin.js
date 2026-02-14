@@ -136,6 +136,30 @@ document.getElementById('cancelProjectBtn').addEventListener('click', () => {
   document.getElementById('projectModal').classList.add('hidden');
 });
 
+document.getElementById('coverUpload').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('images', file);
+  try {
+    const r = await fetch(API + '/api/upload', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: formData,
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const url = (d.urls && d.urls[0]) ? d.urls[0] : '';
+      if (url) document.getElementById('projectCover').value = url;
+    } else {
+      alert('Cover image upload failed');
+    }
+  } catch {
+    alert('Cover image upload failed');
+  }
+  e.target.value = '';
+});
+
 document.getElementById('addImageUrlBtn').addEventListener('click', () => {
   const url = document.getElementById('newImageUrl').value.trim();
   if (url) {
@@ -288,7 +312,7 @@ async function loadSubmissions() {
       )
       .join('');
   } catch {
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load. Configure GOOGLE_SHEET_EXPORT_URL and key in .env.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load. Configure GOOGLE_SCRIPT_URL and GOOGLE_SHEET_EXPORT_KEY in .env.</td></tr>';
   }
 }
 

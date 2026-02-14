@@ -21,12 +21,8 @@ app.use(express.static(__dirname));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, 'uploads'));
-  },
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + '-' + (file.originalname || 'image'));
-  },
+  destination: (req, file, cb) => cb(null, path.join(__dirname, 'uploads')),
+  filename: (req, file, cb) => cb(null, Date.now() + '-' + (file.originalname || 'image')),
 });
 const upload = multer({ storage });
 
@@ -38,33 +34,30 @@ const ensureUploadsDir = () => {
 ensureUploadsDir();
 
 const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.replace('Bearer ', '');
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
   if (token === config.adminPassword) return next();
   res.status(401).json({ error: 'Unauthorized' });
 };
 
-io.on('connection', (socket) => {
-  socket.join('public');
-});
+io.on('connection', (socket) => socket.join('public'));
+function broadcastUpdate() { io.to('public').emit('content-updated'); }
 
-function broadcastUpdate() {
-  io.to('public').emit('content-updated');
+function getExportUrl() {
+  if (!config.googleScriptUrl || !config.googleSheetExportKey) return null;
+  return `${config.googleScriptUrl}?key=${encodeURIComponent(config.googleSheetExportKey)}&action=export`;
 }
+
+app.get('/api/config', (req, res) => {
+  res.json({ googleScriptUrl: config.googleScriptUrl || '' });
+});
 
 app.get('/api/projects', async (req, res) => {
   try {
     const setting = await Setting.findOne({ key: 'viewMore' });
     const viewMoreEnabled = setting ? setting.value.enabled : true;
     const limit = setting ? (setting.value.limit || 6) : 6;
-
     const projects = await Project.find().sort({ order: 1 });
-    const payload = {
-      projects,
-      viewMoreEnabled,
-      limit,
-    };
-    res.json(payload);
+    res.json({ projects, viewMoreEnabled, limit });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -82,10 +75,7 @@ app.get('/api/projects/full', authMiddleware, async (req, res) => {
 app.post('/api/projects', authMiddleware, async (req, res) => {
   try {
     const count = await Project.countDocuments();
-    const project = await Project.create({
-      ...req.body,
-      order: count,
-    });
+    const project = await Project.create({ ...req.body, order: count });
     broadcastUpdate();
     res.json(project);
   } catch (err) {
@@ -95,9 +85,7 @@ app.post('/api/projects', authMiddleware, async (req, res) => {
 
 app.put('/api/projects/:id', authMiddleware, async (req, res) => {
   try {
-    const project = await Project.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-    });
+    const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!project) return res.status(404).json({ error: 'Not found' });
     broadcastUpdate();
     res.json(project);
@@ -117,6 +105,11 @@ app.delete('/api/projects/:id', authMiddleware, async (req, res) => {
   }
 });
 
+app.post('/api/upload', authMiddleware, upload.array('images', 20), (req, res) => {
+  const urls = (req.files || []).map((f) => '/uploads/' + f.filename);
+  res.json({ urls });
+});
+
 app.post('/api/projects/:id/images', authMiddleware, upload.array('images', 20), async (req, res) => {
   try {
     const project = await Project.findById(req.params.id);
@@ -131,17 +124,10 @@ app.post('/api/projects/:id/images', authMiddleware, upload.array('images', 20),
   }
 });
 
-app.post('/api/upload', authMiddleware, upload.array('images', 20), (req, res) => {
-  const urls = (req.files || []).map((f) => '/uploads/' + f.filename);
-  res.json({ urls });
-});
-
 app.put('/api/projects/:id/images', authMiddleware, async (req, res) => {
   try {
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findByIdAndUpdate(req.params.id, { images: req.body.images || [] }, { new: true });
     if (!project) return res.status(404).json({ error: 'Not found' });
-    project.images = req.body.images || [];
-    await project.save();
     broadcastUpdate();
     res.json(project);
   } catch (err) {
@@ -152,8 +138,7 @@ app.put('/api/projects/:id/images', authMiddleware, async (req, res) => {
 app.get('/api/settings', authMiddleware, async (req, res) => {
   try {
     const setting = await Setting.findOne({ key: 'viewMore' });
-    const value = setting ? setting.value : { enabled: true, limit: 6 };
-    res.json(value);
+    res.json(setting ? setting.value : { enabled: true, limit: 6 });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -161,22 +146,21 @@ app.get('/api/settings', authMiddleware, async (req, res) => {
 
 app.put('/api/settings', authMiddleware, async (req, res) => {
   try {
-    const setting = await Setting.findOneAndUpdate(
+    await Setting.findOneAndUpdate(
       { key: 'viewMore' },
       { key: 'viewMore', value: req.body, updatedAt: new Date() },
       { upsert: true, new: true }
     );
     broadcastUpdate();
-    res.json(setting.value);
+    res.json(req.body);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
 app.post('/api/auth', (req, res) => {
-  const { password } = req.body;
-  if (password === config.adminPassword) {
-    res.json({ token: password });
+  if (req.body.password === config.adminPassword) {
+    res.json({ token: config.adminPassword });
   } else {
     res.status(401).json({ error: 'Invalid password' });
   }
@@ -184,12 +168,9 @@ app.post('/api/auth', (req, res) => {
 
 app.get('/api/submissions', authMiddleware, async (req, res) => {
   try {
-    const url = config.googleSheetExportUrl;
-    const key = config.googleSheetExportKey;
-    if (!url || !key) {
-      return res.json([]);
-    }
-    const resp = await fetch(`${url}?key=${encodeURIComponent(key)}&action=export`);
+    const url = getExportUrl();
+    if (!url) return res.json([]);
+    const resp = await fetch(url);
     const data = await resp.json();
     res.json(data.submissions || []);
   } catch (err) {
@@ -199,12 +180,9 @@ app.get('/api/submissions', authMiddleware, async (req, res) => {
 
 app.get('/api/submissions/csv', authMiddleware, async (req, res) => {
   try {
-    const url = config.googleSheetExportUrl;
-    const key = config.googleSheetExportKey;
-    if (!url || !key) {
-      return res.status(400).send('Google Sheet export not configured');
-    }
-    const resp = await fetch(`${url}?key=${encodeURIComponent(key)}&action=export`);
+    const url = getExportUrl();
+    if (!url) return res.status(400).send('GOOGLE_SCRIPT_URL and GOOGLE_SHEET_EXPORT_KEY required in .env');
+    const resp = await fetch(url);
     const data = await resp.json();
     const rows = data.submissions || [];
     const headers = ['Timestamp', 'First Name', 'Last Name', 'Email', 'Phone', 'Message'];
@@ -219,12 +197,9 @@ app.get('/api/submissions/csv', authMiddleware, async (req, res) => {
 
 app.get('/api/submissions/xlsx', authMiddleware, async (req, res) => {
   try {
-    const url = config.googleSheetExportUrl;
-    const key = config.googleSheetExportKey;
-    if (!url || !key) {
-      return res.status(400).send('Google Sheet export not configured');
-    }
-    const resp = await fetch(`${url}?key=${encodeURIComponent(key)}&action=export`);
+    const url = getExportUrl();
+    if (!url) return res.status(400).send('GOOGLE_SCRIPT_URL and GOOGLE_SHEET_EXPORT_KEY required in .env');
+    const resp = await fetch(url);
     const data = await resp.json();
     const rows = data.submissions || [];
     const wb = XLSX.utils.book_new();
@@ -245,10 +220,19 @@ app.get('/admin', (req, res) => {
 
 mongoose.connect(config.mongodbUri).then(() => {
   httpServer.listen(config.port, () => {
-    console.log(`Server running at http://localhost:${config.port}`);
-    console.log(`Admin panel at http://localhost:${config.port}/admin`);
+    console.log('');
+    console.log('========================================');
+    console.log('  Harsha Kaptures - Photography Portfolio');
+    console.log('========================================');
+    console.log('');
+    console.log('  Website:  http://localhost:' + config.port);
+    console.log('  Admin:    http://localhost:' + config.port + '/admin');
+    console.log('');
+    console.log('  Press Ctrl+C to stop');
+    console.log('========================================');
+    console.log('');
   });
 }).catch((err) => {
-  console.error('MongoDB connection error:', err);
+  console.error('MongoDB connection error:', err.message);
   process.exit(1);
 });

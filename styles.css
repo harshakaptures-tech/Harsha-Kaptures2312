@@ -348,6 +348,10 @@ img {
     font-style: italic;
 }
 
+.view-more-container.hidden {
+    display: none !important;
+}
+
 /* Pattern Section */
 .pattern-section {
     width: 100%;

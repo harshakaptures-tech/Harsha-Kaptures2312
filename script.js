@@ -1,5 +1,5 @@
-// Google Apps Script Web App URL (from Deploy > Manage deployments)
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcUkBlXLLSBb_2Gto-sTYVDHv3AR6HZRICOCNIO-cs0zjkIEsrPI7J0xWsYsKetWI/exec';
+// Fetched from /api/config (reads GOOGLE_SCRIPT_URL from .env)
+let GOOGLE_SCRIPT_URL = '';
 
 let albumData = {};
 let allProjects = [];
@@ -16,9 +16,9 @@ document.addEventListener('DOMContentLoaded', function () {
     loadProjects();
 
     const socket = window.io && io();
-    if (socket) {
-        socket.on('content-updated', () => loadProjects());
-    }
+    if (socket) socket.on('content-updated', () => loadProjects());
+
+    fetch((window.location.origin || '') + '/api/config').then(r => r.json()).then(c => { GOOGLE_SCRIPT_URL = c.googleScriptUrl || ''; }).catch(() => {});
 });
 
 // Peekaboo camera cover - click to reveal photo

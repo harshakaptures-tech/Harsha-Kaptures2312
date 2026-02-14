@@ -19,13 +19,13 @@ Copy `.env.example` to `.env` and update:
 PORT=3000
 MONGODB_URI=mongodb://localhost:27017/harsha-kaptures
 ADMIN_PASSWORD=your_secure_password
-GOOGLE_SHEET_EXPORT_URL=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec
+GOOGLE_SCRIPT_URL=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec
 GOOGLE_SHEET_EXPORT_KEY=your_secret_export_key
 ```
 
 - **MONGODB_URI**: Your MongoDB connection string
 - **ADMIN_PASSWORD**: Password for admin login at `/admin`
-- **GOOGLE_SHEET_EXPORT_URL**: Same as your contact form script URL
+- **GOOGLE_SCRIPT_URL**: Web App URL (contact form + admin export use the same URL)
 - **GOOGLE_SHEET_EXPORT_KEY**: Secret key for fetching submissions (see Google Apps Script setup below)
 
 ## 3. Google Apps Script – Export Setup

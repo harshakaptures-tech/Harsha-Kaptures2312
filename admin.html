@@ -96,7 +96,12 @@
         </div>
         <div class="form-group">
           <label for="projectCover">Cover Image URL *</label>
-          <input type="text" id="projectCover" placeholder="https://... or /uploads/...">
+          <div class="cover-image-toolbar">
+            <input type="text" id="projectCover" placeholder="https://... or /uploads/...">
+            <label class="btn btn-small">Upload
+              <input type="file" id="coverUpload" accept="image/*" style="display:none">
+            </label>
+          </div>
         </div>
         <div class="form-group">
           <label>Gallery Images</label>
