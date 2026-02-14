@@ -1,0 +1,79 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+.hidden { display: none !important; }
+.error { color: #c00; font-size: 14px; margin-top: 8px; }
+
+#loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #1a1a1a; }
+.login-box { background: #fff; padding: 40px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); width: 100%; max-width: 360px; }
+.login-box h1 { margin-bottom: 24px; font-size: 24px; }
+.login-box input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; margin-bottom: 12px; }
+.login-box button { width: 100%; padding: 12px; background: #333; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
+.login-box button:hover { background: #000; }
+
+.admin-header { background: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.admin-header h1 { font-size: 20px; }
+#logoutBtn { padding: 8px 16px; background: #666; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+#logoutBtn:hover { background: #333; }
+
+.admin-tabs { background: #fff; padding: 0 24px; border-bottom: 1px solid #eee; display: flex; gap: 0; }
+.tab-btn { padding: 16px 24px; border: none; background: none; cursor: pointer; font-size: 15px; color: #666; border-bottom: 3px solid transparent; }
+.tab-btn:hover { color: #333; }
+.tab-btn.active { color: #333; font-weight: 600; border-bottom-color: #333; }
+
+.admin-content { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.tab-pane { display: none; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.tab-pane.active { display: block; }
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+.section-header h2 { font-size: 20px; }
+.btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+.btn-primary { background: #333; color: #fff; }
+.btn-primary:hover { background: #000; }
+.btn-secondary { background: #666; color: #fff; }
+.btn-secondary:hover { background: #444; }
+.btn-small { padding: 6px 12px; font-size: 13px; }
+.btn-danger { background: #c00; color: #fff; }
+.btn-danger:hover { background: #a00; }
+
+#projectsList { display: flex; flex-direction: column; gap: 16px; }
+.project-card { display: flex; gap: 20px; padding: 20px; border: 1px solid #eee; border-radius: 8px; align-items: flex-start; flex-wrap: wrap; }
+.project-card img { width: 120px; height: 90px; object-fit: cover; border-radius: 4px; }
+.project-card-info { flex: 1; min-width: 200px; }
+.project-card-info h4 { margin-bottom: 8px; font-size: 18px; }
+.project-card-info p { color: #666; font-size: 14px; margin-bottom: 12px; line-height: 1.5; }
+.project-card-actions { display: flex; gap: 8px; }
+.project-card-actions button { padding: 6px 12px; font-size: 13px; }
+
+.setting-row { margin-bottom: 16px; }
+.setting-row label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.setting-row input[type="checkbox"] { width: 18px; height: 18px; }
+.hint { color: #666; font-size: 14px; margin-bottom: 20px; }
+#saveSettingsBtn { margin-top: 8px; }
+
+.export-btns { display: flex; gap: 8px; }
+.table-wrap { overflow-x: auto; }
+#submissionsTable { width: 100%; border-collapse: collapse; }
+#submissionsTable th, #submissionsTable td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+#submissionsTable th { background: #f9f9f9; font-weight: 600; }
+#submissionsTable td { font-size: 14px; }
+#submissionsTable tr:hover { background: #fafafa; }
+
+.modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; overflow-y: auto; padding: 20px; }
+.modal-content { background: #fff; border-radius: 8px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid #eee; }
+.modal-header h3 { font-size: 18px; }
+.modal-close { background: none; border: none; font-size: 28px; cursor: pointer; color: #666; line-height: 1; }
+.modal-close:hover { color: #000; }
+#projectForm { padding: 20px; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; }
+.form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.images-toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.images-toolbar input[type="text"] { flex: 1; min-width: 200px; }
+#projectImagesList { list-style: none; }
+#projectImagesList li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eee; }
+#projectImagesList li img { width: 60px; height: 45px; object-fit: cover; border-radius: 4px; }
+#projectImagesList li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #666; }
+#projectImagesList li button { padding: 4px 10px; font-size: 12px; background: #c00; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+.form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid #eee; }
+.empty-state { color: #999; padding: 40px; text-align: center; }

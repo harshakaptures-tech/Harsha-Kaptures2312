@@ -18,3 +18,10 @@ npm-debug.log*
 *.tmp
 *.temp
 
+# Environment and secrets
+.env
+
+# Dependencies and uploads
+node_modules/
+uploads/
+
