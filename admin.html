@@ -8,6 +8,14 @@
 </head>
 <body>
   <div id="loginScreen">
+    <div class="theme-toggle-wrap theme-toggle-login">
+      <span class="theme-label" aria-hidden="true">☀️</span>
+      <label class="theme-slider">
+        <input type="checkbox" id="themeToggleLogin" aria-label="Dark mode">
+        <span class="slider-round"></span>
+      </label>
+      <span class="theme-label" aria-hidden="true">🌙</span>
+    </div>
     <div class="login-box">
       <h1>Admin Login</h1>
       <form id="loginForm">
@@ -21,7 +29,17 @@
   <div id="adminPanel" class="hidden">
     <header class="admin-header">
       <h1>Admin Panel</h1>
-      <button id="logoutBtn">Logout</button>
+      <div class="header-actions">
+        <div class="theme-toggle-wrap">
+          <span class="theme-label" aria-hidden="true">☀️</span>
+          <label class="theme-slider">
+            <input type="checkbox" id="themeToggleAdmin" aria-label="Dark mode">
+            <span class="slider-round"></span>
+          </label>
+          <span class="theme-label" aria-hidden="true">🌙</span>
+        </div>
+        <button id="logoutBtn">Logout</button>
+      </div>
     </header>
 
     <nav class="admin-tabs">
@@ -60,6 +78,7 @@
           </div>
         </div>
         <div class="table-wrap">
+          <p id="submissionsLoading" class="submissions-loading hidden">Loading submissions…</p>
           <table id="submissionsTable">
             <thead>
               <tr>

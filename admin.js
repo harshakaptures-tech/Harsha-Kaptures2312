@@ -1,6 +1,27 @@
 const API = window.location.origin;
+const THEME_KEY = 'adminTheme';
 let token = localStorage.getItem('adminToken');
 let currentProjectImages = [];
+
+function getTheme() {
+  return localStorage.getItem(THEME_KEY) || 'light';
+}
+function setTheme(theme) {
+  localStorage.setItem(THEME_KEY, theme);
+  document.body.classList.toggle('theme-dark', theme === 'dark');
+  document.body.classList.toggle('theme-light', theme === 'light');
+  const isDark = theme === 'dark';
+  const loginToggle = document.getElementById('themeToggleLogin');
+  const adminToggle = document.getElementById('themeToggleAdmin');
+  if (loginToggle) loginToggle.checked = isDark;
+  if (adminToggle) adminToggle.checked = isDark;
+}
+function initTheme() {
+  setTheme(getTheme());
+  document.getElementById('themeToggleLogin')?.addEventListener('change', () => setTheme(document.getElementById('themeToggleLogin').checked ? 'dark' : 'light'));
+  document.getElementById('themeToggleAdmin')?.addEventListener('change', () => setTheme(document.getElementById('themeToggleAdmin').checked ? 'dark' : 'light'));
+}
+setTheme(getTheme());
 
 function getAuthHeaders() {
   return { Authorization: 'Bearer ' + token };
@@ -20,6 +41,7 @@ function showTab(tabId) {
   if (tabId === 'settings') loadSettings();
   if (tabId === 'submissions') loadSubmissions();
 }
+document.addEventListener('DOMContentLoaded', () => initTheme());
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -295,9 +317,19 @@ document.getElementById('saveSettingsBtn').addEventListener('click', async () =>
 
 async function loadSubmissions() {
   const tbody = document.querySelector('#submissionsTable tbody');
+  const loadingEl = document.getElementById('submissionsLoading');
+  const tableEl = document.getElementById('submissionsTable');
+  if (loadingEl) {
+    loadingEl.classList.remove('hidden');
+    loadingEl.textContent = 'Loading submissions…';
+  }
+  if (tableEl) tableEl.style.visibility = 'hidden';
+  tbody.innerHTML = '';
   try {
     const r = await fetch(API + '/api/submissions', { headers: getAuthHeaders() });
     const rows = await r.json();
+    if (loadingEl) loadingEl.classList.add('hidden');
+    if (tableEl) tableEl.style.visibility = '';
     if (!rows.length) {
       tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No submissions yet.</td></tr>';
       return;
@@ -312,6 +344,11 @@ async function loadSubmissions() {
       )
       .join('');
   } catch {
+    if (loadingEl) {
+      loadingEl.classList.add('hidden');
+      loadingEl.textContent = '';
+    }
+    if (tableEl) tableEl.style.visibility = '';
     tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load. Configure GOOGLE_SCRIPT_URL and GOOGLE_SHEET_EXPORT_KEY in .env.</td></tr>';
   }
 }

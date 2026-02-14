@@ -1,11 +1,30 @@
 // Fetched from /api/config (reads GOOGLE_SCRIPT_URL from .env)
 let GOOGLE_SCRIPT_URL = '';
 
+const SITE_THEME_KEY = 'siteTheme';
 let albumData = {};
 let allProjects = [];
 let viewMoreExpanded = false;
 
+function getSiteTheme() {
+    return localStorage.getItem(SITE_THEME_KEY) || 'light';
+}
+function setSiteTheme(theme) {
+    localStorage.setItem(SITE_THEME_KEY, theme);
+    document.body.classList.toggle('theme-dark', theme === 'dark');
+    document.body.classList.toggle('theme-light', theme === 'light');
+    const toggle = document.getElementById('themeToggleUser');
+    if (toggle) toggle.checked = theme === 'dark';
+}
+function initSiteTheme() {
+    setSiteTheme(getSiteTheme());
+    const toggle = document.getElementById('themeToggleUser');
+    if (toggle) toggle.addEventListener('change', () => setSiteTheme(toggle.checked ? 'dark' : 'light'));
+}
+setSiteTheme(getSiteTheme());
+
 document.addEventListener('DOMContentLoaded', function () {
+    initSiteTheme();
     initMobileMenu();
     initPhotoReveal();
     const contactForm = document.getElementById('contactForm');
