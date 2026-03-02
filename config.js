@@ -6,4 +6,6 @@ module.exports = {
   adminPassword: process.env.ADMIN_PASSWORD || '',
   googleScriptUrl: process.env.GOOGLE_SCRIPT_URL || '',
   googleSheetExportKey: process.env.GOOGLE_SHEET_EXPORT_KEY || '',
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramChatId: process.env.TELEGRAM_CHAT_ID || '',
 };

@@ -1,6 +1,3 @@
-// Fetched from /api/config (reads GOOGLE_SCRIPT_URL from .env)
-let GOOGLE_SCRIPT_URL = '';
-
 const SITE_THEME_KEY = 'siteTheme';
 let albumData = {};
 let allProjects = [];
@@ -37,7 +34,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const socket = window.io && io();
     if (socket) socket.on('content-updated', () => loadProjects());
 
-    fetch((window.location.origin || '') + '/api/config').then(r => r.json()).then(c => { GOOGLE_SCRIPT_URL = c.googleScriptUrl || ''; }).catch(() => {});
 });
 
 // Peekaboo camera cover - click to reveal photo
@@ -81,7 +77,7 @@ function initMobileMenu() {
     }
 }
 
-// Contact form submission - posts JSON to Google Sheets (matches working setup)
+// Contact form submission - uses backend API (Google Sheets + Telegram handled server-side)
 function handleContactSubmit(e) {
     e.preventDefault();
     const form = e.target;
@@ -100,33 +96,31 @@ function handleContactSubmit(e) {
         timestamp: new Date().toISOString()
     };
 
-    if (GOOGLE_SCRIPT_URL) {
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        })
-            .then(() => {
-                showSuccessMessage();
-                form.reset();
-            })
-            .catch(() => {
-                showErrorMessage('Something went wrong. Please try again or email us directly.');
-            })
-            .finally(() => {
-                submitBtn.textContent = originalText;
-                submitBtn.disabled = false;
-            });
-    } else {
-        // Fallback: simulate success when no Google Script URL is configured
-        setTimeout(() => {
+    fetch((window.location.origin || '') + '/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+        .then(async (response) => {
+            let payload = {};
+            try {
+                payload = await response.json();
+            } catch (_) {}
+
+            if (!response.ok) {
+                throw new Error(payload.error || 'Submission failed');
+            }
+
             showSuccessMessage();
             form.reset();
+        })
+        .catch(() => {
+            showErrorMessage('Something went wrong. Please try again or email us directly.');
+        })
+        .finally(() => {
             submitBtn.textContent = originalText;
             submitBtn.disabled = false;
-        }, 1500);
-    }
+        });
 }
 
 function showErrorMessage(msg) {

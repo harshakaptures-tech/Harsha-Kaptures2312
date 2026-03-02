@@ -47,8 +47,113 @@ function getExportUrl() {
   return `${config.googleScriptUrl}?key=${encodeURIComponent(config.googleSheetExportKey)}&action=export`;
 }
 
+function buildTelegramMessage(data) {
+  const lines = [
+    'New Contact Submission',
+    '',
+    `Name: ${data.firstName} ${data.lastName}`,
+    `Email: ${data.email}`,
+    `Phone: ${data.phone || '-'}`,
+    '',
+    'Message:',
+    data.message,
+    '',
+    `Timestamp: ${data.timestamp}`,
+  ];
+  return lines.join('\n');
+}
+
+async function sendTelegramNotification(data) {
+  if (!config.telegramBotToken || !config.telegramChatId) return false;
+
+  const telegramUrl = `https://api.telegram.org/bot${config.telegramBotToken}/sendMessage`;
+  const response = await fetch(telegramUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: config.telegramChatId,
+      text: buildTelegramMessage(data),
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Telegram API error: ${errText}`);
+  }
+
+  return true;
+}
+
+async function saveSubmissionToGoogleScript(data) {
+  if (!config.googleScriptUrl) return false;
+
+  const response = await fetch(config.googleScriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Google Script error: ${errText}`);
+  }
+
+  return true;
+}
+
 app.get('/api/config', (req, res) => {
   res.json({ googleScriptUrl: config.googleScriptUrl || '' });
+});
+
+app.post('/api/contact', async (req, res) => {
+  const firstName = (req.body.firstName || '').trim();
+  const lastName = (req.body.lastName || '').trim();
+  const email = (req.body.email || '').trim();
+  const phone = (req.body.phone || '').trim();
+  const message = (req.body.message || '').trim();
+
+  if (!firstName || !email || !message) {
+    return res.status(400).json({ error: 'firstName, email, and message are required.' });
+  }
+
+  const payload = {
+    firstName,
+    lastName,
+    email,
+    phone,
+    message,
+    timestamp: new Date().toISOString(),
+  };
+
+  let googleSaved = false;
+  let telegramSent = false;
+  const errors = [];
+
+  try {
+    googleSaved = await saveSubmissionToGoogleScript(payload);
+  } catch (err) {
+    errors.push(err.message);
+  }
+
+  try {
+    telegramSent = await sendTelegramNotification(payload);
+  } catch (err) {
+    errors.push(err.message);
+  }
+
+  if (!googleSaved && !telegramSent) {
+    return res.status(502).json({
+      error: 'Submission could not be delivered.',
+      details: errors,
+    });
+  }
+
+  res.json({
+    ok: true,
+    googleSaved,
+    telegramSent,
+    warnings: errors,
+  });
 });
 
 app.get('/api/projects', async (req, res) => {
